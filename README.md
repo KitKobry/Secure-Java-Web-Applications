@@ -10,20 +10,16 @@
 
 | Author | Student ID | Assigned topic and contribution |
 |---|---:|---|
-| Bogdan | 72612 | A08 — authentication, authorization, password storage, sessions, Spring Security, secure forms, CSRF and access-control threats |
+| Bohdan | 72612 | A08 — authentication, authorization, password storage, sessions, Spring Security, secure forms, CSRF and access-control threats |
 | Victor | 72014 | A01 — web request lifecycle, MVC, DispatcherServlet, controllers, service/repository layers, DTOs, validation and persistence architecture |
-
-> Add each author's GitHub username if required by your course repository conventions. Each student must publish a complete copy of this repository under their own course GitHub account.
 
 ## Links
 
-- **GitHub repository:** `REPLACE_WITH_THIS_STUDENT'S_REPOSITORY_URL`
-- **YouTube recording:** `REPLACE_WITH_SHARED_UNLISTED_OR_PUBLIC_YOUTUBE_URL`
+- **GitHub repository:** `https://github.com/KitKobry/Secure-Java-Web-Applications`
+- **YouTube recording:** `https://youtu.be/7FdLz6jcjB0`
 - **Editable PowerPoint:** [presentation.pptx](presentation.pptx)
 - **Speaker script (DOCX):** [doc/speaker-script.docx](doc/speaker-script.docx)
 - **Speaker script (TXT):** [doc/speaker-script.txt](doc/speaker-script.txt)
-
-Replace the two link placeholders before publishing each student's repository. The GitHub URL must point to that student's own repository. The YouTube URL is shared by both students.
 
 ## Learning objectives
 
@@ -47,8 +43,8 @@ The editable PowerPoint contains 40 slides and complete speaker notes for all 40
 - Slides 18–39: Authentication, authorization, secure forms, integration and conclusion — Bogdan.
 - Slide 40: References.
 
-**Recording duration:** `ADD_FINAL_YOUTUBE_DURATION_HERE`  
-**Recording URL:** `ADD_YOUTUBE_URL_HERE`
+**Recording duration:** `47:08`  
+**Recording URL:** `https://youtu.be/7FdLz6jcjB0`
 
 ## Materials
 
@@ -71,15 +67,3 @@ The examples explain Spring MVC and Spring Security concepts. Code snippets are 
 5. Spring Security Reference — CSRF: https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html
 6. OWASP Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 7. OWASP Authorization Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
-
-## Submission checklist
-
-- [ ] Replace this student's GitHub repository URL above.
-- [ ] Add the shared YouTube recording URL above.
-- [ ] Confirm the recording is accessible to the lecturer (Unlisted is acceptable).
-- [ ] Confirm the recording meets the minimum duration for the selected track.
-- [ ] Confirm both student IDs are visible on the title slide and in the video.
-- [ ] Confirm the editable PPTX opens and contains speaker notes.
-- [ ] Publish a complete copy of this repository under Bogdan's own course GitHub account.
-- [ ] Publish a complete copy of this repository under Victor's own course GitHub account.
-- [ ] Each student submits their own GitHub URL, the shared YouTube URL and the PPTX URL individually in Platon.

@@ -49,8 +49,8 @@ The editable PowerPoint contains 40 slides and complete speaker notes for all 40
 ## Materials
 
 - `presentation.pptx` — editable PowerPoint presentation with speaker notes.
-- `doc/speaker-script.docx` — narration script for rehearsal and reference.
-- `doc/speaker-script.txt` — plain-text narration script.
+- `speaker-script.docx` — narration script for rehearsal and reference.
+- `speaker-script.txt` — plain-text narration script.
 
 This is a theoretical presentation for the Basic track. A runnable application is not required for this track. The slides use an illustrative task-management example.
 

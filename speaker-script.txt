@@ -1,0 +1,280 @@
+SLIDE 1: Secure Java Web Applications
+Speaker: Victor | Estimated: 1.0 min
+
+Welcome to our technical presentation on secure Java web applications. We combine two closely related subjects: MVC and server-side Java web application architecture, and authentication and authorization for secure web forms. I am Victor, student ID 72014, and I will introduce the architecture and explain how a Spring-based web request is processed. Bogdan, student ID 72612, will then focus on identity, authentication, authorization, and practical security controls. Our goal is not to advertise a framework, but to explain the responsibilities that a well-designed web application must implement and how these responsibilities fit together. We will use a small task-management application as a consistent example throughout the presentation. The examples are illustrative teaching material, not a claim that we have deployed a production system.
+
+------------------------------------------------------------------------
+
+SLIDE 2: Learning objectives
+Speaker: Victor | Estimated: 1.0 min
+
+By the end, you should be able to trace a browser request through a server-side Java application, explain why MVC and layered architecture separate responsibilities, and describe where persistence belongs. You should also be able to distinguish authentication from authorization, explain how a session preserves login state across requests, and identify why passwords must be stored using adaptive one-way password hashing rather than plaintext or a fast general-purpose hash. Finally, we will discuss request-level access rules, ownership checks, CSRF protection, validation, and common mistakes. These objectives connect the two assigned topics: architecture gives us clear places to enforce security, while security requirements influence how those architectural layers are designed.
+
+------------------------------------------------------------------------
+
+SLIDE 3: Agenda and timing
+Speaker: Victor | Estimated: 0.8 min
+
+The presentation is organised as one continuous story. First, we establish the browser-server model and the responsibilities of a typical Java web application. Next, we follow a request through Spring MVC and examine the controller, service, repository, and database layers. The second half moves from architecture into security. We define authentication and authorization, examine sessions and password storage, and then apply those ideas to protected routes and HTML forms. We finish with a compact design review and a list of practical principles. The time allocation is a guide rather than a promise to speak at exactly the same speed. We have planned a little more than forty minutes including transitions and short pauses. Victor covers the architecture section; Bogdan covers the security section.
+
+------------------------------------------------------------------------
+
+SLIDE 4: What is a server-side web application?
+Speaker: Victor | Estimated: 1.1 min
+
+A server-side web application performs important application work on the server. A browser requests a URL, the server receives the HTTP request, and application code decides what the request means. The server may validate submitted data, check whether the user is authenticated, load records from a database, and choose a response. In a traditional server-rendered application, the response is often HTML generated for that request. The response may also be a redirect, a file, or JSON for a client-side component. The key idea is that the browser is not trusted to enforce business rules. It is a user interface and an HTTP client. Authoritative validation, access control, and persistence decisions belong on the server.
+
+------------------------------------------------------------------------
+
+SLIDE 5: A typical request-response cycle
+Speaker: Victor | Estimated: 1.2 min
+
+Consider a user opening the task list. The browser sends a GET request to the server. In a Spring application, the request normally passes through the servlet container and any configured filter chain before it reaches Spring MVC. Security filters can establish the current security context and reject requests that do not meet the configured rules. If the request is allowed to continue, Spring MVC finds a handler method based on its mapping. The controller delegates business work to a service, which may call a repository to read data. The application then renders a view or serializes a response. This sequence is useful because it shows that security is not an unrelated add-on: it participates in the request pipeline before controller logic executes.
+
+------------------------------------------------------------------------
+
+SLIDE 6: Why architecture matters
+Speaker: Victor | Estimated: 1.1 min
+
+A small application can appear to work even when all its logic is placed in one controller. The problem becomes visible as the application grows. Database queries, validation, access checks, and response formatting become mixed together. Similar rules may be copied into several endpoints, and one endpoint can accidentally omit an important check. Testing also becomes harder because the code is tightly coupled to HTTP and the database. A layered design introduces boundaries. Each layer has a purpose and communicates through defined methods or interfaces. This is not a requirement to create dozens of classes for a tiny project. The goal is to keep responsibilities understandable and to make important rules consistent and testable.
+
+------------------------------------------------------------------------
+
+SLIDE 7: MVC: Model, View, Controller
+Speaker: Victor | Estimated: 1.2 min
+
+MVC stands for Model-View-Controller. The model represents the data and domain concepts the application works with. The view is responsible for presenting information, commonly as an HTML template in a server-rendered application. The controller receives an incoming request, interprets its input, calls the appropriate application operation, and selects the response. MVC is a separation-of-concerns pattern, not a complete security architecture and not a guarantee of good design by itself. A controller can still become too large if it contains business rules and SQL queries. That is why MVC is often combined with service and repository layers. In Spring MVC, annotated controller classes are commonly used to map HTTP requests to Java methods.
+
+------------------------------------------------------------------------
+
+SLIDE 8: Spring MVC and the Front Controller
+Speaker: Victor | Estimated: 1.3 min
+
+Spring MVC uses the Front Controller pattern. Its central component is DispatcherServlet. Rather than each controller independently implementing the entire HTTP processing pipeline, requests are routed through this central servlet. DispatcherServlet delegates to components that locate and invoke a handler, resolve views, and handle exceptions. This architecture provides a consistent request-processing workflow while allowing applications to customise parts of it. A useful distinction is that DispatcherServlet is not the business logic of the application. It coordinates the MVC workflow. Controllers and other application components perform the application-specific work. The official Spring Framework reference describes DispatcherServlet as providing a shared algorithm for request processing while delegate components perform the actual work.
+
+------------------------------------------------------------------------
+
+SLIDE 9: Controller responsibilities
+Speaker: Victor | Estimated: 1.2 min
+
+A controller should be relatively thin. It translates HTTP input into an application operation and translates the result into an HTTP response. For example, a GET request to slash tasks can call a service method that returns the current user's tasks, then place that data into the model for a Thymeleaf template. A POST request can receive a form object, validate it, and call a service to create a task. The controller should not contain a large amount of business logic or manually build SQL statements. This keeps HTTP-specific concerns at the web boundary. It also makes it easier to reuse the same service from a scheduled job, another controller, or a REST endpoint.
+
+------------------------------------------------------------------------
+
+SLIDE 10: Example: a Spring MVC controller
+Speaker: Victor | Estimated: 1.3 min
+
+This simplified example shows a controller for a server-rendered task list. The Controller annotation tells Spring that this class participates in web request handling and returns view names by default. RequestMapping establishes a common path prefix. GetMapping maps an HTTP GET request to the list method. The method asks a service for task data, adds the result to the MVC model, and returns a logical view name. A view resolver can map that name to a template such as tasks slash list. Notice what the controller does not do: it does not decide how tasks are stored, construct a database query, or implement the full business policy. In a real application, dependencies should be injected, and the query should be scoped to the current user's permissions.
+
+------------------------------------------------------------------------
+
+SLIDE 11: Service layer: business rules
+Speaker: Victor | Estimated: 1.2 min
+
+The service layer represents application use cases. A method such as createTask or completeTask expresses an operation that the application supports. The service can check domain rules, coordinate several repository calls, and define a transaction boundary when multiple database operations must succeed or fail together. For example, when a user creates a task, the service can associate it with the authenticated account and enforce a rule about allowed task states. The controller should not be the only place where such a rule exists, because the operation might later be called from another entry point. The service should also avoid returning presentation-specific objects where possible. Its purpose is application behaviour, not HTML rendering.
+
+------------------------------------------------------------------------
+
+SLIDE 12: Repository and persistence layer
+Speaker: Victor | Estimated: 1.3 min
+
+The repository layer provides an abstraction over persistence. With Spring Data JPA, an application can define repository interfaces and let Spring generate common implementations. An entity is a Java object mapped to a database table or related structure. A repository can load, save, and delete entities. This does not mean that every database concern disappears: developers still need to understand relationships, indexes, transactions, query behaviour, and constraints. A common design mistake is to expose JPA entities directly as external API contracts. That tightly couples the public interface to the persistence model. DTOs, or Data Transfer Objects, can define exactly which fields a client may submit or receive. This also helps prevent a client from setting fields it should never control, such as an owner identifier or administrative flag.
+
+------------------------------------------------------------------------
+
+SLIDE 13: DTOs, validation and error handling
+Speaker: Victor | Estimated: 1.3 min
+
+A DTO is a type designed to transfer data across a boundary. A form DTO might contain a task title and description, but not the database ID, owner ID, or internal audit fields. Bean Validation annotations such as NotBlank or Size can express basic input constraints. The controller can trigger validation when binding a submitted form. However, validation annotations do not replace business rules. A title may be syntactically valid but still violate a domain rule. The service is the right place for those rules. Error handling should also be deliberate. A user should receive a useful message without stack traces, SQL details, or internal configuration. In Spring MVC, exception handling can be centralised using controller advice where appropriate.
+
+------------------------------------------------------------------------
+
+SLIDE 14: Relational model example
+Speaker: Victor | Estimated: 1.2 min
+
+Our running example is a task manager. One user can own many tasks, while each task belongs to one user. This is a one-to-many relationship. The task table contains a foreign key that references the user table. The database relationship is important, but it does not enforce the entire access policy by itself. A valid foreign key proves that an owner record exists; it does not prove that the current requester is allowed to read or modify that task. The application must derive the current user from the authenticated security context and scope data access accordingly. It should not trust a submitted owner ID from a hidden form field. Hidden fields are still client-controlled input.
+
+------------------------------------------------------------------------
+
+SLIDE 15: End-to-end flow: create a task
+Speaker: Victor | Estimated: 1.4 min
+
+Let's trace a create operation. The browser submits a POST request to the task form endpoint. The security filter chain checks the request, including authentication and CSRF requirements. If the request is accepted, the controller binds and validates the form data. The service receives the validated input and obtains the current authenticated user from a trusted server-side security context. It assigns that user as the owner, applies business rules, and asks the repository to save the task. After a successful operation, the controller can use the Post/Redirect/Get pattern and redirect the browser to the task list. This flow shows why ownership assignment belongs on the server and why validation, security, business rules, and persistence should not be collapsed into one method.
+
+------------------------------------------------------------------------
+
+SLIDE 16: MVC compared with REST
+Speaker: Victor | Estimated: 1.2 min
+
+A server-rendered MVC controller often returns a view name and a model that the template engine uses to generate HTML. A REST controller usually returns data, often JSON, with HTTP status codes and headers. These are different presentation or interaction styles, but they do not require two separate business systems. Both can call the same service layer and repository layer. The choice depends on the product. A server-rendered application can be simple and effective when pages are mostly navigational forms. A SPA or mobile client may benefit from a REST API. It is inaccurate to say that REST automatically makes an application secure or that MVC cannot expose JSON. Security must be designed independently of the response representation.
+
+------------------------------------------------------------------------
+
+SLIDE 17: Architecture recap
+Speaker: Victor | Estimated: 0.8 min
+
+To recap the architecture section, the controller is the HTTP boundary, the service represents application use cases, the repository handles persistence access, and the database stores durable state. The Spring Security filter chain is a cross-cutting request-processing mechanism that can act before a controller is invoked. These are complementary responsibilities. A layered architecture is not a security control on its own, but it creates clear places to implement and test security policies. We now move from the structure of the application to the question of who is making a request and what that requester is allowed to do. Bogdan will explain the security concepts and show how they fit into the same task-manager example.
+
+------------------------------------------------------------------------
+
+SLIDE 18: Security: identity and access
+Speaker: Bogdan | Estimated: 1.2 min
+
+I will now cover the security part of our presentation. Every application that stores private information needs a reliable way to distinguish users and enforce access rules. These are related but separate questions. Authentication asks who the requester is. Authorization asks whether that requester may perform a particular action on a particular resource. A user can successfully log in and still be forbidden from accessing another user's task or an administrator-only page. This distinction is fundamental. A login page alone does not provide complete access control. We must also ensure that every protected operation checks the appropriate permission on the server.
+
+------------------------------------------------------------------------
+
+SLIDE 19: Authentication vs authorization
+Speaker: Bogdan | Estimated: 1.2 min
+
+Authentication verifies a claimed identity using one or more authenticators, such as a password or a passkey. Authorization evaluates whether an authenticated identity has permission to access a resource or perform an action. Imagine a user named Alex successfully logs in. That proves that the application accepted Alex's credentials. It does not mean Alex can open the administration dashboard. The dashboard may require an administrator role. Similarly, a normal user may be allowed to read their own tasks but not another user's tasks. A role is an attribute or authority associated with an authenticated principal; it is not itself proof that the person has authenticated. OWASP explicitly recommends treating authentication and authorization as distinct processes.
+
+------------------------------------------------------------------------
+
+SLIDE 20: The authentication lifecycle
+Speaker: Bogdan | Estimated: 1.2 min
+
+Authentication is not just comparing a password on a login page. It is a lifecycle. During registration, the application creates an account and stores a secure password verifier rather than the original password. At login, the submitted credential is checked against the stored verifier. If the check succeeds, the application establishes an authenticated state, commonly through a server-side session for a traditional web application. On later requests, the browser presents a session cookie and the server resolves it to the authenticated user. Logout should invalidate the session, and expiry policies limit how long an abandoned session remains usable. Applications also need a strategy for password resets, account recovery, and revoking sessions after suspicious activity.
+
+------------------------------------------------------------------------
+
+SLIDE 21: Passwords: never store plaintext
+Speaker: Bogdan | Estimated: 1.4 min
+
+Passwords should never be stored in plaintext. If an attacker obtains a database dump, plaintext storage immediately reveals every user's password. A fast hash such as a plain SHA-256 digest is also not appropriate for password storage because attackers can test guesses very quickly, especially with modern hardware and precomputed resources. Password storage should use an adaptive one-way password hashing function. These functions are intentionally expensive to verify and use salts to prevent identical passwords from producing identical stored values. Examples include bcrypt, scrypt, Argon2, and PBKDF2. Spring Security provides the PasswordEncoder abstraction and a DelegatingPasswordEncoder implementation. The exact work factor should be tuned for the deployment environment and reviewed over time.
+
+------------------------------------------------------------------------
+
+SLIDE 22: Spring Security password verification
+Speaker: Bogdan | Estimated: 1.3 min
+
+Spring Security's PasswordEncoder is designed for one-way password transformation. During registration, the application encodes the submitted password and stores the resulting verifier. During login, the framework compares the raw password supplied by the user with the stored encoded value by calling matches. The application does not decrypt the stored hash. This is an important distinction between password hashing and encryption. Encryption is designed to be reversible with a key; password hashing is designed to make recovery of the original password infeasible. Spring Security's documentation recommends adaptive one-way functions such as bcrypt, PBKDF2, scrypt, and Argon2. For production, credentials must be provided securely and never embedded in source code or committed to a repository.
+
+------------------------------------------------------------------------
+
+SLIDE 23: Sessions and cookies
+Speaker: Bogdan | Estimated: 1.3 min
+
+HTTP requests are independent by default. The server does not automatically remember that a particular browser logged in on the previous request. A session mechanism provides continuity. After successful authentication, the server creates or updates session state and sends the browser a session identifier in a cookie. On later requests, the browser sends the cookie and the server uses the identifier to locate the session. The session identifier is effectively a bearer credential: someone who steals it may be able to act as the user. Therefore, session cookies should be protected with appropriate attributes, including Secure when using HTTPS, HttpOnly to reduce access from browser scripts, and an appropriate SameSite policy. Sessions should expire and be invalidated at logout.
+
+------------------------------------------------------------------------
+
+SLIDE 24: What happens in Spring Security?
+Speaker: Bogdan | Estimated: 1.4 min
+
+Spring Security integrates with the servlet request pipeline through filters. One of its central concepts is SecurityContextHolder, which provides access to the current SecurityContext. That context contains an Authentication object representing the current authenticated principal and its granted authorities. During authentication, an AuthenticationManager coordinates the authentication process, commonly delegating to an AuthenticationProvider. After successful authentication, the resulting Authentication is made available through the security context. Authorization rules can then use the principal and its authorities to decide whether a request may continue. This architecture separates the mechanism that verifies credentials from the rules that protect resources. The official Spring Security reference documents these components as the core of servlet authentication.
+
+------------------------------------------------------------------------
+
+SLIDE 25: Authorization rules in Spring Security
+Speaker: Bogdan | Estimated: 1.3 min
+
+Spring Security allows developers to define request authorization rules. A login page and static assets may be public, while task pages require an authenticated user. Administrative routes may require an administrator role. An authority can represent a more specific permission, such as TASK_WRITE. The distinction between roles and authorities matters because hasRole is a convenience method that normally adds the ROLE_ prefix, while hasAuthority checks the exact authority string. Rule order is important because the first matching rule is applied. A robust configuration explicitly describes public endpoints and protects the rest. The application should not rely on a framework's default configuration without reviewing what it actually permits.
+
+------------------------------------------------------------------------
+
+SLIDE 26: Example: request authorization
+Speaker: Bogdan | Estimated: 1.3 min
+
+This example demonstrates three categories of routes. The home page, login page, and CSS assets are public. Requests under the admin path require the ADMIN role. Every other request requires authentication. In a real application, the exact route list must be adapted to the application's features. It is important to avoid broad public matchers that accidentally include sensitive paths. It is also important to test the rules rather than assuming that a configuration is correct because the application starts. Spring Security recommends using permitAll for public static resources rather than bypassing the security filter chain entirely, so that security headers and other protections can still be applied.
+
+------------------------------------------------------------------------
+
+SLIDE 27: Object-level authorization: ownership
+Speaker: Bogdan | Estimated: 1.4 min
+
+Route-level authorization is necessary but not sufficient. Suppose every authenticated user can open the task details route. A user might change the task ID in the URL and attempt to read another person's task. This is an object-level authorization problem. The application must check whether the current principal is allowed to access the specific record. A common approach is to query tasks by both task ID and owner ID, where the owner ID comes from the authenticated principal. The application must not accept an owner ID from a hidden form field and trust it. The same check is needed for updates and deletes, not just reads. OWASP recommends validating permissions on every request and enforcing access control on the server side.
+
+------------------------------------------------------------------------
+
+SLIDE 28: HTTP status codes and access failures
+Speaker: Bogdan | Estimated: 1.2 min
+
+HTTP status codes help clients understand access failures. In common API usage, 401 indicates that valid authentication credentials are missing or unacceptable. 403 indicates that the server understood the request but refuses to authorise it. Some applications intentionally return 404 for a resource that exists but must not be disclosed to the requester. That can reduce information leakage, but it must be applied consistently. Error responses should not reveal stack traces, SQL statements, internal class names, or whether a sensitive account exists. Login errors should also avoid making it easy to enumerate usernames. OWASP recommends generic authentication error messages, such as saying that the user ID or password is invalid without specifying which part failed.
+
+------------------------------------------------------------------------
+
+SLIDE 29: Secure web forms: trust boundaries
+Speaker: Bogdan | Estimated: 1.3 min
+
+A web form is an input boundary, not a trusted source of facts. Users can edit HTML, change hidden fields, modify requests in developer tools, or send requests without using the page at all. Therefore, client-side validation is useful for usability but cannot be the only validation. The server must validate the shape and meaning of every submitted value. For example, a task title can have a maximum length, but the service must also verify that the current user is allowed to create the task in the requested project. Output must be encoded appropriately for its context to reduce cross-site scripting risks. Credentials and authenticated traffic must be transported over HTTPS. The security boundary is the server, not the appearance of the form.
+
+------------------------------------------------------------------------
+
+SLIDE 30: CSRF: Cross-Site Request Forgery
+Speaker: Bogdan | Estimated: 1.4 min
+
+Cross-Site Request Forgery occurs when an attacker tricks a user's browser into sending an unwanted request to a site where the user is already authenticated. The browser may automatically attach the site's session cookie, so the server can mistake the forged request for a legitimate user action. A common defence is a CSRF token. The server associates a token with the user's session or request context, and the form includes that token. When the form is submitted, the server checks that the token is valid. Spring Security protects against CSRF by default for unsafe methods such as POST. Thymeleaf integration can automatically include the token in forms when configured appropriately. Disabling CSRF without understanding the application's authentication model is a common mistake.
+
+------------------------------------------------------------------------
+
+SLIDE 31: CSRF in a Spring form
+Speaker: Bogdan | Estimated: 1.3 min
+
+In a traditional Spring MVC application, a form that performs a state-changing operation should include the CSRF token. Spring Security exposes the token to the view layer, and supported template integrations can add the hidden input automatically. The token proves that the request contains a value that the legitimate application made available to the user's browser; it does not prove who the user is, and it does not decide whether the user owns the target record. Authentication and authorization checks are still required. GET requests should be safe and should not perform state changes. If a developer receives a 403 while testing a POST form, the correct response is to inspect CSRF integration and authorization rules, not to blindly turn off protection.
+
+------------------------------------------------------------------------
+
+SLIDE 32: Common web application threats
+Speaker: Bogdan | Estimated: 1.4 min
+
+Several common threats affect login and form-based applications. Brute force attempts many passwords against one account, while credential stuffing reuses username-password pairs from previous breaches. Session theft allows an attacker to reuse a stolen session identifier. Broken access control occurs when a user can access resources or actions outside their permission. IDOR, or insecure direct object reference, is a common example where changing an object identifier exposes another user's data. CSRF abuses browser credential behaviour. Cross-site scripting injects script into a page viewed by another user. SQL injection occurs when untrusted input is concatenated into SQL rather than safely parameterised. These threats require layered defences, not one magic setting.
+
+------------------------------------------------------------------------
+
+SLIDE 33: Defence in depth
+Speaker: Bogdan | Estimated: 1.3 min
+
+Defence in depth means using several complementary controls. HTTPS protects credentials and session identifiers in transit. Adaptive password hashing limits the value of a stolen password database. Multi-factor authentication can reduce the impact of password compromise. Secure cookie settings and session expiry reduce session risks. Authorization must be enforced server-side for every protected request and for every object. CSRF protection is needed when browser credentials are automatically attached. Input validation and output encoding address different classes of application weakness. Logging and monitoring help detect repeated failures and suspicious activity. None of these controls replaces the others. For example, HTTPS does not prevent an authenticated user from accessing another user's task if the application has a broken ownership check.
+
+------------------------------------------------------------------------
+
+SLIDE 34: Putting architecture and security together
+Speaker: Bogdan | Estimated: 1.4 min
+
+This slide brings both assigned topics together. The filter chain handles cross-cutting request security, such as establishing the authenticated principal and applying URL-level authorization. The controller handles the HTTP boundary and validates the incoming form. The service applies business rules and object-level permissions, including ownership. The repository accesses persistent data, ideally with queries scoped to the permitted user. The database enforces integrity constraints such as foreign keys and non-null values. Security is therefore not the responsibility of only one layer. Each layer contributes a control appropriate to its role. This is also why a clean architecture can improve security: it makes it easier to identify where a rule belongs and to test whether that rule is consistently enforced.
+
+------------------------------------------------------------------------
+
+SLIDE 35: A secure task creation walkthrough
+Speaker: Bogdan | Estimated: 1.4 min
+
+Imagine a user creating a task while logged in. The browser submits a POST request containing the task fields and a CSRF token. The security filter chain checks the session and token before the request reaches the controller. The controller validates the form DTO and reports field errors if necessary. If validation succeeds, the service obtains the authenticated principal and derives the owner from that trusted identity. It applies business rules and asks the repository to persist the task. The database checks its integrity constraints. The controller then redirects to a confirmation or task-list page. At no point does the application trust a hidden ownerId field supplied by the browser. This single workflow demonstrates MVC, layering, authentication, CSRF, validation, authorization, and persistence working together.
+
+------------------------------------------------------------------------
+
+SLIDE 36: Testing security behaviour
+Speaker: Bogdan | Estimated: 1.3 min
+
+Security requirements should be expressed as tests. We should verify not only that a successful login works, but also that protected pages reject anonymous requests. A normal user should not be able to access administrator-only routes. More importantly, one authenticated user must not be able to read, update, or delete another user's task by changing an identifier. A state-changing request without a valid CSRF token should be rejected when CSRF protection applies. Invalid form data should be handled without corrupting persistent state. These tests are valuable because access-control regressions can happen when routes or services change. A test suite should cover both positive and negative cases, and integration tests should exercise the security configuration in a realistic request pipeline.
+
+------------------------------------------------------------------------
+
+SLIDE 37: Design review: common mistakes
+Speaker: Bogdan | Estimated: 1.2 min
+
+Before concluding, let's review common mistakes. A controller that contains SQL, business logic, and security rules becomes difficult to maintain. Trusting a user ID or role from form input allows the client to influence its own privileges. Storing plaintext passwords or using a fast general-purpose hash makes a database breach much more damaging. Hiding a button in the UI is not authorization because a user can send a request directly. Disabling CSRF protection to make a form submit successfully removes a defence without solving the underlying integration issue. A better approach is to understand the request flow, keep responsibilities separated, derive identity from the security context, enforce permissions server-side, and test failure cases.
+
+------------------------------------------------------------------------
+
+SLIDE 38: Key takeaways
+Speaker: Bogdan | Estimated: 1.2 min
+
+The main lesson is that secure web applications are built through coordinated design decisions. MVC gives a structured way to handle requests and responses. Service and repository layers separate application use cases from data access. Authentication establishes who is making a request, while authorization decides what that identity may do. Sessions preserve authenticated state, password hashing protects stored credentials, and CSRF tokens help protect browser-based state-changing requests. Most importantly, access control must be enforced on the server for every request and every protected object. A framework such as Spring provides useful building blocks, but developers remain responsible for configuring, testing, and understanding them. A secure application is not created by adding a login page at the end of development.
+
+------------------------------------------------------------------------
+
+SLIDE 39: Questions and discussion
+Speaker: Bogdan | Estimated: 0.7 min
+
+Thank you for listening to our presentation. We have covered the structure of a server-side Java web application and connected it to the security controls required by a real web form workflow. We would be happy to discuss the difference between authentication and authorization, the role of the Spring Security filter chain, or how object-level ownership checks should be tested. One final reminder is that framework documentation should always be checked for the version used by a project, because APIs and recommended configuration styles can evolve. Our references are listed on the final slide and in the accompanying README.
+
+------------------------------------------------------------------------
+
+SLIDE 40: References
+Speaker: Bogdan | Estimated: 0.6 min
+
+These are the principal technical references used to prepare the presentation. The Spring Framework reference explains the DispatcherServlet and MVC request-processing model. The Spring Security reference documents the servlet authentication architecture, request authorization rules, password storage abstraction, and CSRF protection. OWASP's Authentication and Authorization Cheat Sheets provide security guidance that is not tied to one framework. We recommend using official documentation for implementation details and OWASP guidance for security design review. The README contains direct links so that the lecturer can verify the material and explore the relevant sections.
+
+------------------------------------------------------------------------
+

@@ -18,8 +18,8 @@
 - **GitHub repository:** `https://github.com/KitKobry/Secure-Java-Web-Applications`
 - **YouTube recording:** `https://youtu.be/7FdLz6jcjB0`
 - **Editable PowerPoint:** [presentation.pptx](presentation.pptx)
-- **Speaker script (DOCX):** [doc/speaker-script.docx](doc/speaker-script.docx)
-- **Speaker script (TXT):** [doc/speaker-script.txt](doc/speaker-script.txt)
+- **Speaker script (DOCX)**: [speaker-script.docx](speaker-script.docx)
+- **Speaker script (TXT)**: [speaker-script.txt](speaker-script.txt)
 
 ## Learning objectives
 
